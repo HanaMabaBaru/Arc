@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0f10">
+<title>Arsip Video</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+/* Palet: Vermilion #DA3931, Spanish orange #E56E2E, Hunyadi yellow #EAA72F, Dark cyan #259AA1, Cerulean #146982 */
+:root{
+  --bg:#0f0f10; --panel:#17181a; --card:#1f2023; --hover:#2a2c30;
+  --text:#f4f4f5; --muted:#9a9aa3; --border:#2a2a2f;
+  --vermilion:#DA3931; --orange:#E56E2E; --yellow:#EAA72F; --cyan:#259AA1; --cerulean:#146982;
+  --accent:#E56E2E;
+}
+*{box-sizing:border-box}
+*{font-weight:400 !important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px)}
+header{position:sticky;top:0;z-index:5;background:rgba(15,15,16,.94);backdrop-filter:blur(8px);
+  padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.logo{font-weight:800;color:var(--accent);font-size:18px;white-space:nowrap}
+.crumbs{flex:1;overflow-x:auto;white-space:nowrap;color:var(--muted);font-size:14px}
+.crumbs span{cursor:pointer}
+.crumbs span:hover{color:var(--text)}
+main{flex:1;padding:12px;overflow:auto}
+footer{display:flex;justify-content:space-around;align-items:center;gap:12px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+  background:var(--panel);border-top:1px solid var(--border)}
+button{font:inherit;border:0;cursor:pointer;background:var(--hover);color:var(--text)}
+button:hover{filter:brightness(1.12)}
+.fbtn{width:52px;height:52px;border-radius:50%;font-size:22px;display:flex;align-items:center;justify-content:center}
+.fbtn.primary{background:var(--accent);color:#1a0a10}
+.fbtn[hidden]{display:none !important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.card{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.body{cursor:pointer}
+.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,var(--cerulean),var(--cyan));display:flex;
+  align-items:center;justify-content:center;font-size:30px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.info{padding:8px 10px 4px}
+.name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;justify-content:space-between;padding:2px 4px 6px}
+.acts button{background:transparent;color:var(--muted);padding:4px 6px;font-size:15px;border-radius:8px}
+.acts button:hover{color:var(--text);background:var(--hover)}
+.list{display:flex;flex-direction:column;gap:8px}
+.vrow{display:flex;gap:10px;background:var(--card);border-radius:10px;padding:8px;align-items:center}
+.vthumb{width:96px;height:54px;flex:none;border-radius:8px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(135deg,var(--cerulean),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:20px}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vname{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.vrow .acts{padding:0;justify-content:flex-start;gap:4px}
+.empty{color:var(--muted);text-align:center;padding:60px 16px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;
+  justify-content:center;z-index:20;padding:16px}
+.modal{background:var(--panel);border-radius:16px;padding:20px;width:100%;max-width:560px;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 14px;word-break:break-all}
+.modal input[type=text]{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:10px;font:inherit;margin:0}
+.modal video{width:100%;border-radius:12px;background:#000;display:block}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.row button{padding:9px 16px;border-radius:999px}
+.row button.primary{background:var(--accent);color:#1a0a10;font-weight:700}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--accent);
+  color:#1a0a10;padding:10px 18px;border-radius:999px;font-weight:600;z-index:30}
+.frow{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.sub{font-size:12px;color:var(--muted);word-break:break-all}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">▶ Arsip</div>
+  <div class="crumbs" id="crumbs"></div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  <button id="back" class="fbtn" title="Kembali">←</button>
+  <button id="newFolder" class="fbtn" title="Folder baru">📁</button>
+  <button id="upBtn" class="fbtn primary" title="Upload video">⬆</button>
+</footer>
+
+<input type="file" id="vidInput" accept="video/*" multiple hidden>
+<input type="file" id="coverInput" accept="image/*" hidden>
+
+<script>
+const $ = s => document.querySelector(s);
+const main = $('#main');
+let db;
+let stack = [{ id: 'root', name: 'Beranda' }];
+let coverFor = null;
+let urls = [];
+
+const cur = () => stack[stack.length - 1].id;
+const fmtSize = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
+const uid = () => crypto.randomUUID ? crypto.randomUUID()
+  : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+function toast(t) {
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = t;
+  document.body.append(d);
+  setTimeout(() => d.remove(), 2200);
+}
+
+/* ---------- IndexedDB ---------- */
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('arsip-video', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('nodes'))
+        d.createObjectStore('nodes', { keyPath: 'id' }).createIndex('parent', 'parentId');
+      if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function reqP(r) {
+  return new Promise((res, rej) => {
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+const store = (name, mode = 'readonly') => db.transaction(name, mode).objectStore(name);
+const putNode = n => reqP(store('nodes', 'readwrite').put(n));
+const putBlob = (k, v) => reqP(store('blobs', 'readwrite').put(v, k));
+const getBlob = k => reqP(store('blobs').get(k));
+const delKey = (s, k) => reqP(store(s, 'readwrite').delete(k));
+const kids = async pid =>
+  (await reqP(store('nodes').index('parent').getAll(pid))).sort((a, b) => a.order - b.order);
+
+async function blobUrl(k) {
+  const b = await getBlob(k);
+  if (!b) return null;
+  const u = URL.createObjectURL(b);
+  urls.push(u);
+  return u;
+}
+
+async function delNode(n) {
+  if (n.type === 'folder') {
+    for (const c of await kids(n.id)) await delNode(c);
+  } else {
+    await delKey('blobs', n.id);
+    await delKey('blobs', 'thumb:' + n.id);
+  }
+  await delKey('blobs', 'cover:' + n.id);
+  await delKey('nodes', n.id);
+}
+
+async function move(n, d) {
+  const list = await kids(n.parentId);
+  const i = list.findIndex(x => x.id === n.id);
+  const j = i + d;
+  if (j < 0 || j >= list.length) return;
+  const a = list[i], b = list[j];
+  [a.order, b.order] = [b.order, a.order];
+  await putNode(a);
+  await putNode(b);
+  render();
+}
+
+/* ---------- Thumbnail dari frame video ---------- */
+function makeThumb(file) {
+  return new Promise(res => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    v.muted = true;
+    v.preload = 'auto';
+    v.src = url;
+    const draw = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 320; c.height = 180;
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob(b => { URL.revokeObjectURL(url); res(b); }, 'image/jpeg', 0.8);
+      } catch (e) { URL.revokeObjectURL(url); res(null); }
+    };
+    v.onloadeddata = () => { if (v.duration > 1) v.currentTime = 1; else draw(); };
+    v.onseeked = draw;
+    v.onerror = () => { URL.revokeObjectURL(url); res(null); };
+  });
+}
+
+/* ---------- Modal ---------- */
+function openModal(title) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal"><h3></h3><div class="body"></div><div class="row"></div></div>';
+  bg.querySelector('h3').textContent = title;
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.append(bg);
+  return { bg, body: bg.querySelector('.body'), row: bg.querySelector('.row') };
+}
+function askText(title, val = '') {
+  return new Promise(res => {
+    const { bg, body, row } = openModal(title);
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = val;
+    body.append(inp);
+    const close = v => { bg.remove(); res(v); };
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Batal';
+    cancel.onclick = () => close(null);
+    const ok = document.createElement('button');
+    ok.className = 'primary';
+    ok.textContent = 'OK';
+    ok.onclick = () => close(inp.value.trim() || null);
+    inp.onkeydown = e => { if (e.key === 'Enter') ok.click(); };
+    row.append(cancel, ok);
+    setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  });
+}
+
+function askConfirm(msg) {
+  return new Promise(res => {
+    const { bg, body, row } = openModal('Konfirmasi');
+    const p = document.createElement('div');
+    p.textContent = msg;
+    body.append(p);
+    const close = v => { bg.remove(); res(v); };
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Batal';
+    cancel.onclick = () => close(false);
+    const ok = document.createElement('button');
+    ok.className = 'primary';
+    ok.textContent = 'Hapus';
+    ok.onclick = () => close(true);
+    row.append(cancel, ok);
+  });
+}
+
+/* Nama tampilan: pakai nama file asli, tambahkan ekstensi dari tipe file bila hilang */
+function fileDisplayName(f) {
+  let n = f.name || 'video';
+  if (!/\.[a-z0-9]{2,4}$/i.test(n)) {
+    const ext = { 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov',
+      'video/x-matroska': '.mkv', 'video/3gpp': '.3gp' }[f.type] || '';
+    n += ext;
+  }
+  return n;
+}
+
+/* ---------- Beri nama dulu sebelum upload ---------- */
+function openUpload(files) {
+  const { bg, body, row } = openModal('Beri nama dulu sebelum disimpan');
+  const items = files.map(f => {
+    const wrap = document.createElement('div');
+    wrap.className = 'frow';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = fileDisplayName(f).replace(/\.[^.]+$/, '');
+    const s = document.createElement('div');
+    s.className = 'sub';
+    s.textContent = f.name + ' · ' + fmtSize(f.size);
+    wrap.append(inp, s);
+    body.append(wrap);
+    return { f, inp };
+  });
+  const cancel = document.createElement('button');
+  cancel.textContent = 'Batal';
+  cancel.onclick = () => bg.remove();
+  const ok = document.createElement('button');
+  ok.className = 'primary';
+  ok.textContent = 'Simpan';
+  ok.onclick = async () => {
+    ok.disabled = true;
+    ok.textContent = 'Menyimpan...';
+    const list = items.map(it => ({ f: it.f, name: it.inp.value.trim() || fileDisplayName(it.f) }));
+    bg.remove();
+    await saveFiles(list);
+  };
+  row.append(cancel, ok);
+}
+
+/* ---------- Simpan video (nama = nama file asli) ---------- */
+async function saveFiles(list) {
+  const parent = cur();
+  const base = Date.now();
+  toast('Menyimpan ' + list.length + ' video...');
+  for (let i = 0; i < list.length; i++) {
+    const { f, name } = list[i];
+    const id = uid();
+    await putBlob(id, f);
+    const th = await makeThumb(f);
+    if (th) await putBlob('thumb:' + id, th);
+    await putNode({ id, parentId: parent, type: 'video', name, order: base + i });
+  }
+  toast(list.length + ' video tersimpan');
+  render();
+}
+
+/* ---------- Tampilan ---------- */
+function iconBtn(icon, title, fn) {
+  const b = document.createElement('button');
+  b.textContent = icon;
+  b.title = title;
+  b.onclick = e => { e.stopPropagation(); fn(); };
+  return b;
+}
+function renameBtn(n) {
+  return iconBtn('✎', 'Ganti nama', async () => {
+    const v = await askText('Ganti nama', n.name);
+    if (v) { n.name = v; await putNode(n); render(); }
+  });
+}
+function moveBtns(n) {
+  return [iconBtn('▲', 'Naik', () => move(n, -1)), iconBtn('▼', 'Turun', () => move(n, 1))];
+}
+function deleteBtn(n) {
+  return iconBtn('🗑', 'Hapus', async () => {
+    if (await askConfirm(`Hapus "${n.name}"?`)) { await delNode(n); render(); }
+  });
+}
+
+async function folderCard(n) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const body = document.createElement('div');
+  body.className = 'body';
+  body.onclick = () => { stack.push({ id: n.id, name: n.name }); render(); };
+  const th = document.createElement('div');
+  th.className = 'thumb';
+  const u = await blobUrl('cover:' + n.id);
+  if (u) { const img = new Image(); img.src = u; th.append(img); }
+  else th.textContent = '📁';
+  const info = document.createElement('div');
+  info.className = 'info';
+  const nm = document.createElement('div');
+  nm.className = 'name';
+  nm.textContent = n.name;
+  info.append(nm);
+  body.append(th, info);
+
+  const acts = document.createElement('div');
+  acts.className = 'acts';
+  acts.append(
+    iconBtn('🖼', 'Ganti sampul', () => { coverFor = n.id; $('#coverInput').click(); }),
+    renameBtn(n),
+    ...moveBtns(n),
+    deleteBtn(n)
+  );
+  card.append(body, acts);
+  return card;
+}
+
+async function videoRow(n) {
+  const row = document.createElement('div');
+  row.className = 'vrow';
+  const th = document.createElement('div');
+  th.className = 'vthumb';
+  th.onclick = () => play(n);
+  const u = await blobUrl('thumb:' + n.id);
+  if (u) { const img = new Image(); img.src = u; th.append(img); }
+  else th.textContent = '🎬';
+
+  const main2 = document.createElement('div');
+  main2.className = 'vmain';
+  const nm = document.createElement('div');
+  nm.className = 'vname';
+  nm.textContent = n.name;
+  nm.onclick = () => play(n);
+  const acts = document.createElement('div');
+  acts.className = 'acts';
+  acts.append(renameBtn(n), ...moveBtns(n), deleteBtn(n));
+  main2.append(nm, acts);
+  row.append(th, main2);
+  return row;
+}
+
+function renderCrumbs() {
+  const c = $('#crumbs');
+  c.innerHTML = '';
+  stack.forEach((s, i) => {
+    const sp = document.createElement('span');
+    sp.textContent = s.name;
+    sp.onclick = () => { stack = stack.slice(0, i + 1); render(); };
+    c.append(sp);
+    if (i < stack.length - 1) c.append(' / ');
+  });
+}
+
+async function play(n) {
+  const u = await blobUrl(n.id);
+  if (!u) return toast('File video tidak ditemukan');
+  const { bg, body } = openModal(n.name);
+  const v = document.createElement('video');
+  v.src = u;
+  v.controls = true;
+  v.autoplay = true;
+  v.playsInline = true;
+  body.append(v);
+  bg.addEventListener('click', () => v.pause());
+}
+
+async function render() {
+  urls.forEach(URL.revokeObjectURL);
+  urls = [];
+  renderCrumbs();
+  $('#newFolder').hidden = cur() !== 'root';
+  $('#upBtn').hidden = cur() === 'root';
+  const items = await kids(cur());
+  main.innerHTML = '';
+  if (!items.length) {
+    main.innerHTML = '<div class="empty">Kosong. Tekan ⬆ untuk upload video.</div>';
+    return;
+  }
+  const folders = items.filter(n => n.type === 'folder');
+  const vids = cur() === 'root' ? [] : items.filter(n => n.type !== 'folder');
+  if (folders.length) {
+    const g = document.createElement('div');
+    g.className = 'grid';
+    for (const n of folders) g.append(await folderCard(n));
+    main.append(g);
+  }
+  if (vids.length) {
+    const l = document.createElement('div');
+    l.className = 'list';
+    for (const n of vids) l.append(await videoRow(n));
+    main.append(l);
+  }
+}
+
+/* ---------- Event ---------- */
+$('#back').onclick = () => { if (stack.length > 1) { stack.pop(); render(); } };
+
+$('#newFolder').onclick = async () => {
+  if (cur() !== 'root') return;
+  const name = await askText('Nama folder', 'Folder baru');
+  if (!name) return;
+  await putNode({ id: uid(), parentId: 'root', type: 'folder', name, order: Date.now() });
+  render();
+};
+
+$('#upBtn').onclick = () => $('#vidInput').click();
+$('#vidInput').onchange = e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) openUpload(files);
+};
+
+$('#coverInput').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || !coverFor) return;
+  await putBlob('cover:' + coverFor, f);
+  coverFor = null;
+  render();
+};
+
+/* ---------- Mulai ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+(async () => {
+  try {
+    db = await openDB();
+    if (navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+    render();
+  } catch (e) {
+    main.textContent = 'Gagal membuka penyimpanan: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>
